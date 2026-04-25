@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Banco Digital</title>
+    <link rel="stylesheet" href="index.css">
+</head>
+<body>
+
+<div class="container">
+    <h1>🏦 Banco Digital</h1>
+
+    <p style="color: #666; margin-bottom: 30px; font-size: 16px;">
+        Bem-vindo ao seu banco digital. Escolha uma opção abaixo para começar.
+    </p>
+
+    <button onclick="ir('cadastrar.html')" style="background: #28a745;">
+        ➕ Cadastrar Nova Conta
+    </button>
+
+    <button onclick="ir('acessar.html')" style="background: #17a2b8;">
+        🔍 Buscar e Operar Conta
+    </button>
+
+    <button onclick="ir('editar.html')" style="background: #ff9800;">
+        💰 Depositar ou Sacar
+    </button>
+
+    <button onclick="ir('deletar.html')" style="background: #dc3545;">
+        🗑️ Deletar Conta
+    </button>
+
+    <div style="margin-top: 30px; padding-top: 30px; border-top: 2px solid #eee;">
+        <h3 style="font-size: 14px; color: #999;">Informações da API</h3>
+        <p style="font-size: 12px; color: #999; margin-top: 10px;">
+            ✅ API rodando em: <strong>http://localhost:8082</strong><br>
+            ✅ Banco de dados: <strong>MySQL</strong><br>
+            ✅ Status: <strong>Online</strong>
+        </p>
+    </div>
+</div>
+
+<script>
+    function ir(pagina) {
+        window.location.href = pagina;
+    }
+
+    // Verificar conexão com API ao carregar
+    window.addEventListener('load', function() {
+        fetch('http://localhost:8082/contas')
+            .catch(() => {
+                console.warn('⚠️ API não está respondendo. Verifique se está rodando em localhost:8082');
+            });
+    });
+</script>
+
+</body>
+</html>

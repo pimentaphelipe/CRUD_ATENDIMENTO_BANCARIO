@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Cadastrar Conta</title>
+    <link rel="stylesheet" href="index.css">
+</head>
+<body>
+
+<div class="container">
+    <h2>📝 Cadastrar Nova Conta</h2>
+
+    <input id="titular" placeholder="Nome do Titular" required>
+    <input id="saldo" type="number" placeholder="Saldo Inicial (R$)" value="0" min="0" required>
+
+    <label for="tipo" style="display: block; margin-top: 15px; text-align: left;">Tipo de Conta:</label>
+    <select id="tipo" required>
+        <option value="">Selecione o tipo...</option>
+        <option value="CORRENTE">Conta Corrente</option>
+        <option value="POUPANCA">Conta Poupança</option>
+    </select>
+
+    <button onclick="cadastrar()">✅ Salvar Conta</button>
+    <button class="voltar" onclick="window.location.href='index.html'">← Voltar</button>
+
+    <div id="mensagem" style="margin-top: 15px; padding: 10px; border-radius: 5px;"></div>
+</div>
+
+<script>
+const api = "http://localhost:8082/contas";
+
+function cadastrar() {
+    // Validações
+    if (!titular.value.trim()) {
+        mostrarErro("❌ Nome do titular é obrigatório!");
+        return;
+    }
+    if (!saldo.value || parseFloat(saldo.value) < 0) {
+        mostrarErro("❌ Saldo não pode ser negativo!");
+        return;
+    }
+    if (!tipo.value) {
+        mostrarErro("❌ Selecione um tipo de conta!");
+        return;
+    }
+
+    const conta = {
+        titular: titular.value.trim(),
+        saldo: parseFloat(saldo.value),
+        tipo: tipo.value
+    };
+
+    fetch(api, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(conta)
+    })
+    .then(response => {
+        if (!response.ok) return response.json().then(e => Promise.reject(e));
+        return response.json();
+    })
+    .then(data => {
+        mostrarSucesso(`✅ Conta criada com sucesso!\nID: ${data.numero}\nTitular: ${data.titular}\nSaldo: R$ ${data.saldo.toFixed(2)}\nTipo: ${data.tipo}`);
+        document.getElementById('titular').value = '';
+        document.getElementById('saldo').value = '0';
+        document.getElementById('tipo').value = '';
+        setTimeout(() => window.location.href = 'index.html', 3000);
+    })
+    .catch(error => mostrarErro(`❌ Erro: ${error.erro || 'Falha ao criar conta'}`));
+}
+
+function mostrarSucesso(msg) {
+    const div = document.getElementById('mensagem');
+    div.innerHTML = msg.replace(/\n/g, '<br>');
+    div.style.background = '#d4edda';
+    div.style.color = '#155724';
+    div.style.border = '1px solid #c3e6cb';
+}
+
+function mostrarErro(msg) {
+    const div = document.getElementById('mensagem');
+    div.innerHTML = msg;
+    div.style.background = '#f8d7da';
+    div.style.color = '#721c24';
+    div.style.border = '1px solid #f5c6cb';
+}
+</script>
+
+<style>
+select {
+    width: 100%;
+    padding: 12px;
+    margin: 10px 0;
+    border: none;
+    border-bottom: 2px solid #ddd;
+    outline: none;
+    transition: 0.3s;
+    font-size: 14px;
+}
+
+select:focus {
+    border-bottom: 2px solid #8a05be;
+}
+</style>
+
+</body>
+</html>

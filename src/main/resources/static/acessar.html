@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Acessar Conta</title>
+    <link rel="stylesheet" href="index.css">
+</head>
+<body>
+
+<div class="container">
+    <h2>🔍 Buscar Conta</h2>
+
+    <input id="id" type="number" placeholder="Digite o ID da conta" required>
+    <button onclick="buscar()">🔎 Buscar</button>
+
+    <div id="resultado" style="margin-top: 20px;"></div>
+
+    <div id="operacoes" style="display: none; margin-top: 20px; padding-top: 20px; border-top: 2px solid #ddd;">
+        <h3>💰 Operações</h3>
+        <input id="valor" type="number" placeholder="Valor (R$)" min="0.01" step="0.01">
+        <button onclick="depositar()" style="background: #28a745;">💵 Depositar</button>
+        <button onclick="sacar()" style="background: #dc3545;">💸 Sacar</button>
+    </div>
+    <div id="editar" style="display: none; margin-top: 20px; padding-top: 20px; border-top: 2px solid #ddd;">
+    <h3>✏️ Editar Dados</h3>
+
+    <input id="novoTitular" placeholder="Novo nome do titular">
+    
+    <button onclick="editar()" style="background: #007bff;">
+        💾 Salvar Alterações
+    </button>
+    </div>
+
+    <button class="voltar" onclick="window.location.href='index.html'" style="margin-top: 20px;">← Voltar</button>
+</div>
+
+<script>
+const api = "http://localhost:8082/contas";
+let contaAtual = null;
+
+function editar() {
+    if (!contaAtual) {
+        alert("❌ Busque uma conta primeiro!");
+        return;
+    }
+
+    const novoTitular = document.getElementById("novoTitular").value;
+
+    if (!novoTitular) {
+        alert("❌ Digite um nome!");
+        return;
+    }
+
+    fetch(`${api}/${contaAtual.numero}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            titular: novoTitular
+        })
+    })
+    .then(response => {
+        if (!response.ok) return response.json().then(e => Promise.reject(e));
+        return response.json();
+    })
+    .then(data => {
+        alert("✅ Nome atualizado!");
+        contaAtual = data;
+        buscar(); // atualiza tela
+    })
+    .catch(error => alert(`❌ Erro: ${error.erro || 'Falha ao atualizar'}`));
+}
+
+function buscar() {
+    if (!id.value) {
+        alert("❌ Digite um ID!");
+        return;
+    }
+
+    fetch(`${api}/${id.value}`)
+        .then(response => {
+            if (!response.ok) return response.json().then(e => Promise.reject(e));
+            return response.json();
+        })
+        .then(data => {
+            contaAtual = data;
+            document.getElementById('resultado').innerHTML = `
+                <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; border-left: 4px solid #8a05be;">
+                    <p><strong>📌 ID:</strong> ${data.numero}</p>
+                    <p><strong>👤 Titular:</strong> ${data.titular}</p>
+                    <p><strong>💰 Saldo:</strong> R$ ${parseFloat(data.saldo).toFixed(2)}</p>
+                    <p><strong>🏦 Tipo:</strong> ${data.tipo === 'CORRENTE' ? 'Conta Corrente' : 'Conta Poupança'}</p>
+                </div>
+            `;
+            document.getElementById('operacoes').style.display = 'block';
+            if (data.titular == null) {
+                document.getElementById('editar').style.display = 'block';
+                document.getElementById('novoTitular').value = '';
+            } else {
+                document.getElementById('editar').style.display = 'none';
+            }
+        })
+        .catch(error => {
+            document.getElementById('resultado').innerHTML = `<p style="color: red;">❌ ${error.erro || 'Conta não encontrada'}</p>`;
+            document.getElementById('operacoes').style.display = 'none';
+            document.getElementById('editar').style.display = 'none';
+            contaAtual = null;
+        });
+}
+
+function depositar() {
+    if (!contaAtual) {
+        alert("❌ Busque uma conta primeiro!");
+        return;
+    }
+    if (!valor.value || parseFloat(valor.value) <= 0) {
+        alert("❌ Digite um valor válido!");
+        return;
+    }
+
+    fetch(`${api}/${contaAtual.numero}/depositar?valor=${valor.value}`, {
+        method: "PUT"
+    })
+    .then(response => {
+        if (!response.ok) return response.json().then(e => Promise.reject(e));
+        return response.json();
+    })
+    .then(data => {
+        alert(`✅ Depósito realizado!\nNovo saldo: R$ ${parseFloat(data.saldo).toFixed(2)}`);
+        contaAtual = data;
+        valor.value = '';
+        buscar();
+    })
+    .catch(error => alert(`❌ Erro: ${error.erro || 'Falha ao depositar'}`));
+}
+
+function sacar() {
+    if (!contaAtual) {
+        alert("❌ Busque uma conta primeiro!");
+        return;
+    }
+    if (!valor.value || parseFloat(valor.value) <= 0) {
+        alert("❌ Digite um valor válido!");
+        return;
+    }
+
+    fetch(`${api}/${contaAtual.numero}/sacar?valor=${valor.value}`, {
+        method: "PUT"
+    })
+    .then(response => {
+        if (!response.ok) return response.json().then(e => Promise.reject(e));
+        return response.json();
+    })
+    .then(data => {
+        alert(`✅ Saque realizado!\nNovo saldo: R$ ${parseFloat(data.saldo).toFixed(2)}`);
+        contaAtual = data;
+        valor.value = '';
+        buscar();
+    })
+    .catch(error => alert(`❌ Erro: ${error.erro || 'Falha ao sacar'}`));
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Deletar Conta</title>
+    <link rel="stylesheet" href="index.css">
+</head>
+<body>
+
+<div class="container">
+    <h2>🗑️ Deletar Conta</h2>
+
+    <p style="color: red; margin-bottom: 15px;">⚠️ <strong>Atenção:</strong> Esta ação é irreversível!</p>
+
+    <input id="id" type="number" placeholder="ID da Conta" required>
+
+    <button onclick="buscarParaDeletar()" style="background: #ff9800;">🔍 Verificar Conta</button>
+
+    <div id="dados" style="margin-top: 20px; display: none;"></div>
+
+    <div id="confirmacao" style="margin-top: 20px; display: none;">
+        <button onclick="deletar()" style="background: #dc3545; margin-top: 10px;">❌ Confirmar Exclusão</button>
+        <button class="voltar" onclick="cancelar()">❌ Cancelar</button>
+    </div>
+
+    <div id="resultado" style="margin-top: 20px; padding: 15px; border-radius: 8px; display: none;"></div>
+
+    <button class="voltar" onclick="window.location.href='index.html'" style="margin-top: 20px;">← Voltar</button>
+</div>
+
+<script>
+const api = "http://localhost:8082/contas";
+let contaParaDeletar = null;
+
+function buscarParaDeletar() {
+    if (!id.value) {
+        alert("❌ Digite um ID!");
+        return;
+    }
+
+    fetch(`${api}/${id.value}`)
+        .then(response => {
+            if (!response.ok) return response.json().then(e => Promise.reject(e));
+            return response.json();
+        })
+        .then(data => {
+            contaParaDeletar = data;
+            document.getElementById('dados').innerHTML = `
+                <div style="background: #fff3cd; padding: 15px; border-radius: 8px; border-left: 4px solid #ff9800;">
+                    <p><strong>📌 ID:</strong> ${data.numero}</p>
+                    <p><strong>👤 Titular:</strong> ${data.titular}</p>
+                    <p><strong>💰 Saldo:</strong> R$ ${parseFloat(data.saldo).toFixed(2)}</p>
+                    <p><strong>🏦 Tipo:</strong> ${data.tipo === 'CORRENTE' ? 'Conta Corrente' : 'Conta Poupança'}</p>
+                    <p style="color: red; margin-top: 10px;"><strong>⚠️ Ao deletar, todos os dados serão perdidos!</strong></p>
+                </div>
+            `;
+            document.getElementById('dados').style.display = 'block';
+            document.getElementById('confirmacao').style.display = 'block';
+        })
+        .catch(error => {
+            alert(`❌ Erro: ${error.erro || 'Conta não encontrada'}`);
+            document.getElementById('dados').style.display = 'none';
+            document.getElementById('confirmacao').style.display = 'none';
+            contaParaDeletar = null;
+        });
+}
+
+function deletar() {
+    if (!contaParaDeletar) {
+        alert("❌ Nenhuma conta selecionada!");
+        return;
+    }
+
+    if (!confirm(`⚠️ Tem certeza que deseja DELETAR a conta de ${contaParaDeletar.titular}?\nEsta ação é irreversível!`)) {
+        return;
+    }
+
+    fetch(`${api}/${contaParaDeletar.numero}`, {
+        method: "DELETE"
+    })
+    .then(response => {
+        if (!response.ok) return response.json().then(e => Promise.reject(e));
+        mostrarSucesso(`✅ Conta deletada com sucesso!\nTitular: ${contaParaDeletar.titular}\nID: ${contaParaDeletar.numero}`);
+        setTimeout(() => window.location.href = 'index.html', 3000);
+    })
+    .catch(error => mostrarErro(`❌ Erro: ${error.erro || 'Falha ao deletar'}`));
+}
+
+function cancelar() {
+    document.getElementById('dados').style.display = 'none';
+    document.getElementById('confirmacao').style.display = 'none';
+    document.getElementById('resultado').style.display = 'none';
+    document.getElementById('id').value = '';
+    contaParaDeletar = null;
+}
+
+function mostrarSucesso(msg) {
+    const div = document.getElementById('resultado');
+    div.innerHTML = msg.replace(/\n/g, '<br>');
+    div.style.background = '#d4edda';
+    div.style.color = '#155724';
+    div.style.border = '2px solid #28a745';
+    div.style.display = 'block';
+    document.getElementById('confirmacao').style.display = 'none';
+}
+
+function mostrarErro(msg) {
+    const div = document.getElementById('resultado');
+    div.innerHTML = msg;
+    div.style.background = '#f8d7da';
+    div.style.color = '#721c24';
+    div.style.border = '2px solid #dc3545';
+    div.style.display = 'block';
+}
+</script>
+
+</body>
+</html>
